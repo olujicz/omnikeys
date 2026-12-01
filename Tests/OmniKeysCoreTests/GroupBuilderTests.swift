@@ -22,6 +22,14 @@ struct GroupBuilderTests {
         #expect(rows(groups, "Workspaces & monitors") == ["Hyper 1–3 | Go to workspace 1–3"])
     }
 
+    @Test func seriesWithUnorderedKeysListsEachKey() {
+        let groups = GroupBuilder.build(
+            hotkeys: hotkeys([("toggleScratchpad.1", "Hyper+S"), ("toggleScratchpad.2", "Hyper+C")]),
+            config: Config()
+        )
+        #expect(rows(groups, "Windows") == ["Hyper S/C | Show scratchpad 1–2"])
+    }
+
     @Test func collapsesLetterDirectionsCompactly() {
         let groups = GroupBuilder.build(
             hotkeys: hotkeys([

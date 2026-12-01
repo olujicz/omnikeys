@@ -4,7 +4,7 @@ import OmniKeysCore
 import os
 import UniformTypeIdentifiers
 
-/// Owns the app's moving parts and keeps them in sync with config.toml and OmniWM's settings.toml.
+/// Owns the app's moving parts and keeps them in sync with config.toml and OmniWM's settings file.
 @MainActor
 final class AppController {
     private let paths: ConfigPaths
@@ -143,8 +143,11 @@ final class AppController {
 
     func exportShortcuts() {
         do {
-            let text = try String(contentsOf: paths.omniWMSettingsFile, encoding: .utf8)
-            let settings = try OmniWMSettings.parse(text) { AppNameResolver.name(for: $0) }
+            let file = paths.omniWMSettingsFile()
+            let text = try String(contentsOf: file, encoding: .utf8)
+            let settings = try OmniWMSettings.parse(text, format: OmniWMSettingsFormat(path: file.path)) {
+                AppNameResolver.name(for: $0)
+            }
             let data = try ShortcutTransfer.export(settings: settings)
             let panel = NSSavePanel()
             NSApp.activate() // started from the menu bar; otherwise the panel can open behind the front app
@@ -168,12 +171,17 @@ final class AppController {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let document = try ShortcutTransfer.import(data: Data(contentsOf: url))
-            let current = try String(contentsOf: paths.omniWMSettingsFile, encoding: .utf8)
-            let updated = try ShortcutTransfer.apply(document, to: current)
-            let backup = try backupSettings()
+            let file = paths.omniWMSettingsFile()
+            let current = try String(contentsOf: file, encoding: .utf8)
+            let updated = try ShortcutTransfer.apply(
+                document,
+                to: current,
+                format: OmniWMSettingsFormat(path: file.path)
+            )
+            let backup = try backupSettings(file)
             // Write through a symlink (dotfiles): an atomic write to the link would replace it with a plain file.
             try updated.write(
-                to: paths.omniWMSettingsFile.resolvingSymlinksInPath(),
+                to: file.resolvingSymlinksInPath(),
                 atomically: true,
                 encoding: .utf8
             )
@@ -284,12 +292,12 @@ final class AppController {
 
 /// Import helpers and alerts.
 private extension AppController {
-    func backupSettings() throws -> URL {
+    func backupSettings(_ file: URL) throws -> URL {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyyMMdd-HHmmss"
-        let backup = paths.omniWMSettingsFile.appendingPathExtension("backup-\(formatter.string(from: Date()))")
-        try FileManager.default.copyItem(at: paths.omniWMSettingsFile.resolvingSymlinksInPath(), to: backup)
+        let backup = file.appendingPathExtension("backup-\(formatter.string(from: Date()))")
+        try FileManager.default.copyItem(at: file.resolvingSymlinksInPath(), to: backup)
         return backup
     }
 

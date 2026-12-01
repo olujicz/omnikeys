@@ -8,8 +8,8 @@ public enum DefaultConfig {
     #  • Changes apply within a second of saving. No restart needed.
     #  • Settings… (⌘, or the menu-bar icon) edits these options; this file stores them.
     #  • Delete this file to get the defaults back (it is recreated automatically).
-    #  • The shortcuts themselves are read from OmniWM's settings.toml, so they are
-    #    always current. This file only controls how the sheet looks and behaves.
+    #  • The shortcuts themselves are read from OmniWM's settings.luau (or
+    #    settings.toml on older OmniWM), so they are always current. This file only controls how the sheet looks and behaves.
 
     # ── Opening ──────────────────────────────────────────────────────────────────
 
@@ -103,7 +103,7 @@ public enum DefaultConfig {
     # Default: true
     showFloating = true
 
-    # Hide shortcuts from the sheet, using OmniWM action ids from settings.toml.
+    # Hide shortcuts from the sheet, using OmniWM action ids from settings.luau.
     # Use the part before the dot to hide a whole set ("switchWorkspace" hides
     # all of Hyper+1–9), or the full id to hide one ("switchWorkspace.next").
     # Example: hide = ["toggleScratchpad", "focusWindowInColumn"]

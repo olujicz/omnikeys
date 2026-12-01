@@ -44,10 +44,41 @@ public enum ActionCatalog {
         "toggleShortcutPause": "Pause shortcuts", "beginPrefix": "Prefix mode (next key only)",
         "toggleWindowMode": "Enter / leave window mode", "exitKeyboardMode": "Exit keyboard mode",
         "setWindowMark": "Mark window", "removeWindowMark": "Remove window mark",
+        // Added in the OmniWM 0.8 canaries.
+        "focusDownOrLeft": "Focus back through workspace", "focusUpOrRight": "Focus forward through workspace",
+        "focusWindowTop": "Top window in column", "focusWindowBottom": "Bottom window in column",
+        "focusWindowDownOrTop": "Next window in column (wraps)",
+        "focusWindowUpOrBottom": "Previous window in column (wraps)",
+        "focusWindowOrWorkspaceDown": "Focus down or next workspace",
+        "focusWindowOrWorkspaceUp": "Focus up or previous workspace",
+        "centerVisibleColumns": "Center visible columns",
+        "switchWorkspaceSlot": "Go to workspace slot", "moveToWorkspaceSlot": "Send window to workspace slot",
+        "moveWindowToWorkspaceUp": "Send window to workspace above",
+        "moveWindowToWorkspaceDown": "Send window to workspace below",
+        "moveColumnToWorkspace": "Send column to workspace", "moveWorkspaceToMonitor": "Send workspace to monitor",
+        "moveColumn": "Move column", "moveColumnToIndex": "Move column to position",
+        "moveWindowDown": "Move window down in column", "moveWindowUp": "Move window up in column",
+        "moveWindowDownOrToWorkspaceDown": "Move window down or to next workspace",
+        "moveWindowUpOrToWorkspaceUp": "Move window up or to previous workspace",
+        "cycleWindowPrimarySpanForward": "Cycle window width",
+        "cycleWindowPrimarySpanBackward": "Cycle window width back",
+        "cycleWindowSecondarySpanForward": "Cycle window height",
+        "cycleWindowSecondarySpanBackward": "Cycle window height back",
+        "resetWindowSecondarySpan": "Reset window height",
+        "moveToRoot": "Move to root (dwindle)", "toggleSplit": "Toggle split (dwindle)",
+        "swapSplit": "Swap split (dwindle)", "preselect": "Preselect split (dwindle)",
+        "preselectClear": "Clear preselection (dwindle)",
+        "resizeGrow.horizontal": "Grow width", "resizeGrow.vertical": "Grow height",
+        "resizeShrink.horizontal": "Shrink width", "resizeShrink.vertical": "Shrink height",
+        "resizeFocusedWindow.grow": "Grow window", "resizeFocusedWindow.shrink": "Shrink window",
+        "rescueOffscreenWindows": "Rescue off-screen windows",
+        "toggleWorkspaceBarVisibility": "Show / hide workspace bar", "toggleSystemStats": "System stats",
+        "openShellApp": "Open shell app", "newShellAppWindow": "New shell app window",
         // Not OmniWM hotkeys: synthesized from [windowSwitcher] by OmniWMSettings.
         "windowSwitcher.activeWorkspace": "Window switcher: this workspace",
         "windowSwitcher.allWorkspaces": "Window switcher: all workspaces",
         "windowSwitcher.remembered": "Window switcher: last scope",
+        "windowSwitcher.visibleWorkspaces": "Window switcher: visible workspaces",
     ]
 
     /// The sheet's own row, which is not an OmniWM action.
@@ -101,6 +132,8 @@ public enum ActionCatalog {
     private static let navigation: Set<String> = [
         "focus", "move", "focusPrevious", "focusColumnFirst", "focusColumnLast", "focusColumn", "focusWindowInColumn",
         "moveColumnToFirst", "moveColumnToLast", "consumeWindowIntoColumn", "expelWindowFromColumn", "moveColumn",
+        "focusDownOrLeft", "focusUpOrRight", "focusWindowTop", "focusWindowBottom", "focusWindowDownOrTop",
+        "focusWindowUpOrBottom", "moveWindowDown", "moveWindowUp", "moveColumnToIndex",
     ]
 
     public static func group(for base: String) -> String {
@@ -120,7 +153,7 @@ public enum ActionCatalog {
             return Group.workspaces
         }
         if base.contains("Span") || base.contains("Size") || base.contains("Fullscreen")
-            || base == "centerColumn" || base == "toggleColumnTabbed"
+            || base == "centerColumn" || base == "centerVisibleColumns" || base == "toggleColumnTabbed"
         {
             return Group.columns
         }

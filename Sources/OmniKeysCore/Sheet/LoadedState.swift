@@ -40,7 +40,8 @@ public struct LoadedState: Equatable, Sendable {
 
     /// - Parameters:
     ///   - configText: config.toml contents, or nil when the file doesn't exist (defaults apply).
-    ///   - settingsText: OmniWM's settings.toml contents, or why it couldn't be read.
+    ///   - settingsText: OmniWM's settings file contents, or why it couldn't be read.
+    ///   - settingsPath: where they came from; a `.luau` path reads them as Luau.
     public static func make(
         configText: String?,
         settingsText: Result<String, SettingsProblem>,
@@ -57,7 +58,11 @@ public struct LoadedState: Equatable, Sendable {
         switch settingsText {
         case let .success(text):
             do {
-                settings = try OmniWMSettings.parse(text, appName: appName)
+                settings = try OmniWMSettings.parse(
+                    text,
+                    format: OmniWMSettingsFormat(path: settingsPath),
+                    appName: appName
+                )
             } catch {
                 let issue = ConfigIssue(SettingsProblem.unreadable(
                     path: settingsPath,
