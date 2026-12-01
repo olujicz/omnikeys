@@ -25,7 +25,36 @@ public struct OmniWMWorkspace: Equatable, Sendable {
     }
 }
 
-/// The parts of OmniWM's settings.toml the cheat sheet shows.
+/// Which file OmniWM keeps its settings in: `settings.luau` since the 0.8 canaries, `settings.toml` before.
+public enum OmniWMSettingsFormat: Equatable, Sendable {
+    case luau
+    case toml
+
+    /// Picks the format from the file name; anything but `.luau` is TOML.
+    public init(path: String) {
+        self = path.hasSuffix(".luau") ? .luau : .toml
+    }
+
+    public var fileName: String {
+        switch self {
+        case .luau: "settings.luau"
+        case .toml: "settings.toml"
+        }
+    }
+}
+
+/// Read access shared by OmniWM's TOML and Luau settings, so one parser serves both.
+protocol SettingsTableReading {
+    func optionalString(_ key: String) -> String?
+    func optionalBool(_ key: String) -> Bool?
+    func optionalTable(_ key: String) -> Self?
+    func tables(_ key: String) -> [Self]
+}
+
+extension TOMLTable: SettingsTableReading {}
+extension LuauTable: SettingsTableReading {}
+
+/// The parts of OmniWM's settings the cheat sheet shows.
 public struct OmniWMSettings: Equatable, Sendable {
     public static let defaultHyperModifiers = "Control+Option+Command"
 
@@ -54,8 +83,19 @@ public struct OmniWMSettings: Equatable, Sendable {
     }
 
     /// - Parameter appName: display name for a bundle id (the app passes an NSWorkspace lookup).
-    public static func parse(_ text: String, appName: (String) -> String) throws -> OmniWMSettings {
-        let root = try TOMLTable(source: text)
+    /// - Parameter format: the file's format; see `OmniWMSettingsFormat(path:)`.
+    public static func parse(
+        _ text: String,
+        format: OmniWMSettingsFormat = .toml,
+        appName: (String) -> String
+    ) throws -> OmniWMSettings {
+        switch format {
+        case .toml: try parse(root: TOMLTable(source: text), appName: appName)
+        case .luau: try parse(root: LuauSettingsReader.root(of: text), appName: appName)
+        }
+    }
+
+    private static func parse(root: some SettingsTableReading, appName: (String) -> String) -> OmniWMSettings {
         var settings = OmniWMSettings()
         if let hyper = root.optionalTable("general")?.optionalString("hyperKeyModifiers") {
             settings.hyperModifiers = hyper
@@ -73,7 +113,7 @@ public struct OmniWMSettings: Equatable, Sendable {
         if let switcher = root.optionalTable("windowSwitcher") {
             settings.switcherHotkeys = switcherHotkeys(switcher)
         }
-        settings.workspaces = root.tables("workspaces").map(workspace)
+        settings.workspaces = root.tables("workspaces").map { workspace($0) }
         for rule in root.tables("appRules") {
             guard let bundleID = rule.optionalString("bundleId") else { continue }
             let name = appName(bundleID)
@@ -96,7 +136,7 @@ public struct OmniWMSettings: Equatable, Sendable {
     }
 
     /// Defaults match OmniWM: off; ⌘Tab = active workspace, ⌥Tab = all workspaces.
-    private static func switcherHotkeys(_ table: TOMLTable) -> [OmniWMHotkey] {
+    private static func switcherHotkeys(_ table: some SettingsTableReading) -> [OmniWMHotkey] {
         guard table.optionalBool("enabled") == true else { return [] }
         let shortcuts = [
             ("Command+Tab", table.optionalString("commandTab") ?? "activeWorkspace"),
@@ -107,7 +147,7 @@ public struct OmniWMSettings: Equatable, Sendable {
         }
     }
 
-    private static func workspace(_ table: TOMLTable) -> OmniWMWorkspace {
+    private static func workspace(_ table: some SettingsTableReading) -> OmniWMWorkspace {
         var workspace = OmniWMWorkspace(
             name: table.optionalString("name") ?? "",
             displayName: table.optionalString("displayName") ?? ""

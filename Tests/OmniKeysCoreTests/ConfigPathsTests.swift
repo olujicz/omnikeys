@@ -6,8 +6,18 @@ struct ConfigPathsTests {
     @Test func pathsLiveUnderDotConfig() {
         let paths = ConfigPaths(home: URL(fileURLWithPath: "/Users/someone", isDirectory: true))
         #expect(paths.configFile.path == "/Users/someone/.config/omnikeys/config.toml")
-        #expect(paths.omniWMSettingsFile.path == "/Users/someone/.config/omniwm/settings.toml")
+        #expect(paths.omniWMLuauSettingsFile.path == "/Users/someone/.config/omniwm/settings.luau")
+        #expect(paths.omniWMTOMLSettingsFile.path == "/Users/someone/.config/omniwm/settings.toml")
         #expect(paths.legacyConfigFile.path == "/Users/someone/.config/omniwm/omnikeys.toml")
+    }
+
+    @Test func prefersLuauSettingsThenTOML() {
+        let paths = ConfigPaths(home: URL(fileURLWithPath: "/Users/someone", isDirectory: true))
+        let luau = paths.omniWMLuauSettingsFile
+        let toml = paths.omniWMTOMLSettingsFile
+        #expect(paths.omniWMSettingsFile(fileExists: { _ in true }) == luau)
+        #expect(paths.omniWMSettingsFile(fileExists: { $0 == toml.path }) == toml)
+        #expect(paths.omniWMSettingsFile(fileExists: { _ in false }) == luau)
     }
 
     @Test func setupDecisionMatrix() {

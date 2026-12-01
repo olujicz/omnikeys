@@ -194,8 +194,7 @@ public enum GroupBuilder {
                 || bucket.items.contains { $0.suffix == "0" } ? 1 : 0
             let runs = numberedRuns(bucket.items)
             seriesKeys = runs.flatMap { $0.map(\.key) }
-            key = runs.map { $0.count > 1 ? "\($0[0].key)–\($0[$0.count - 1].key)" : $0[0].key }
-                .joined(separator: ", ")
+            key = runs.map(runKeys).joined(separator: ", ")
             action = "\(baseName) " + runs.map { run in
                 let numbers = run.compactMap { Int($0.suffix) }.map { $0 + offset }
                 return run.count > 1 ? "\(numbers[0])–\(numbers[numbers.count - 1])" : "\(numbers[0])"
@@ -220,6 +219,19 @@ public enum GroupBuilder {
             actionID: bucket.items.count > 1 ? bucket.base : first.id,
             seriesKeys: seriesKeys
         )
+    }
+
+    /// "1–9" or "F1–F3" for a run; letters that aren't in alphabetical sequence are listed instead, so Hyper S
+    /// and Hyper C for scratchpads 1 and 2 read "S/C", not "S–C".
+    private static func runKeys(_ run: [Item]) -> String {
+        let keys = run.map(\.key)
+        guard keys.count > 1 else { return keys[0] }
+        let letters = keys
+            .compactMap { $0.count == 1 && $0.first?.isLetter == true ? $0.unicodeScalars.first?.value : nil }
+        if letters.count == keys.count, !zip(letters, letters.dropFirst()).allSatisfy({ $1 == $0 + 1 }) {
+            return keys.joined(separator: "/")
+        }
+        return "\(keys[0])–\(keys[keys.count - 1])"
     }
 
     /// Keep each ⇧ variant directly under its plain shortcut (Hyper Tab, then Hyper ⇧ Tab).

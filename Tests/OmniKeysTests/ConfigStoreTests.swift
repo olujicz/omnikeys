@@ -55,7 +55,7 @@ struct ConfigStoreTests {
         let store = ConfigStore(paths: paths)
         _ = store.prepare()
         #expect(store.load().issues
-            .map(\.message) == ["OmniWM settings not found at \(paths.omniWMSettingsFile.path)."])
+            .map(\.message) == ["OmniWM settings not found at \(paths.omniWMLuauSettingsFile.path)."])
     }
 
     @Test func stampsChangeWhenAFileChanges() throws {
@@ -83,13 +83,34 @@ struct ConfigStoreTests {
 
     @Test func unreadableSettingsIsNotReportedAsMissing() throws {
         try FileManager.default.createDirectory(
-            at: paths.omniWMSettingsFile.deletingLastPathComponent(),
+            at: paths.omniWMTOMLSettingsFile.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        try Data([0xFF, 0xFE, 0x00]).write(to: paths.omniWMSettingsFile)
+        try Data([0xFF, 0xFE, 0x00]).write(to: paths.omniWMTOMLSettingsFile)
         let issues = ConfigStore(paths: paths).load().issues
         #expect(issues
             .contains { $0.message.hasPrefix("OmniWM settings at") && $0.message.contains("could not be read") })
+    }
+
+    @Test func readsLuauSettingsBeforeTOML() throws {
+        try FileManager.default.createDirectory(
+            at: paths.omniWMLuauSettingsFile.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try "[[hotkeys]]\nid = \"toggleOverview\"\nbinding = \"Hyper+O\"\n"
+            .write(to: paths.omniWMTOMLSettingsFile, atomically: true, encoding: .utf8)
+        let store = ConfigStore(paths: paths)
+        #expect(store.load().shortcuts.map(\.actionID) == ["toggleOverview"])
+
+        let before = store.fileStamps()
+        try """
+        local settings: OmniWMSettings = {
+            hotkeys = { { binding = "Hyper+Space", id = "openCommandPalette" } },
+        }
+        return settings
+        """.write(to: paths.omniWMLuauSettingsFile, atomically: true, encoding: .utf8)
+        #expect(store.fileStamps() != before)
+        #expect(store.load().shortcuts.map(\.actionID) == ["openCommandPalette"])
     }
 
     @Test func saveRewritesThroughEdit() throws {

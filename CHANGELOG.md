@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Support for OmniWM's Luau settings (`settings.luau`, OmniWM 0.8 canaries). OmniKeys reads it when it
+  exists and falls back to `settings.toml`; it watches both, so switching OmniWM versions reloads the sheet.
+  Values written as code are skipped instead of failing the whole file.
+- Import Shortcuts… writes to `settings.luau` too, replacing only the binding strings so code and
+  comments stay as they are.
+- Names for the actions added in the OmniWM 0.8 canaries (workspace slots, column moves, Dwindle
+  commands, system stats, the visible-workspaces window switcher and others).
+
+### Fixed
+- A series bound to unrelated letters (scratchpads on Hyper S and Hyper C) reads "S/C" instead of "S–C".
+
 ## [1.0.0] - 2026-11-23
 
 First public release.

@@ -6,7 +6,7 @@ A floating cheat sheet for your [OmniWM](https://github.com/OmniNull/OmniWM) key
 
 ![OmniKeys](.github/screenshot.png)
 
-OmniKeys reads your shortcuts from OmniWM's settings, so the sheet is always current.
+OmniKeys reads your shortcuts from OmniWM's settings, so the sheet is always current. It reads `~/.config/omniwm/settings.luau` (OmniWM 0.8 canaries and later) and falls back to `settings.toml` for older OmniWM.
 
 ## Install
 
@@ -40,6 +40,8 @@ Settings are stored in `~/.config/omnikeys/config.toml`, with every option docum
 **The hotkey does nothing.** Another app owns it. The menu shows ⚠︎. Pick another hotkey in Settings.
 
 **"OmniWM settings not found".** Open OmniWM once so it writes its settings.
+
+**Shortcuts missing from the sheet.** OmniKeys reads the literal values in `settings.luau` without running it. A binding computed by code (`"Hyper+" .. key`) or added in `init.luau` doesn't show up.
 
 **Logs.**
 

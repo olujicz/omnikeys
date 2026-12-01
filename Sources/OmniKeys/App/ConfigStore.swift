@@ -2,7 +2,8 @@ import Foundation
 import OmniKeysCore
 import os
 
-/// File access for config.toml and OmniWM's settings.toml. Parsing lives in OmniKeysCore.
+/// File access for config.toml and OmniWM's settings (settings.luau, or settings.toml before Luau). Parsing lives in
+/// OmniKeysCore.
 @MainActor
 struct ConfigStore {
     let paths: ConfigPaths
@@ -63,7 +64,7 @@ struct ConfigStore {
         try edit(text).write(to: url, atomically: true, encoding: .utf8)
     }
 
-    /// Reads both files. A missing config.toml means defaults; a missing settings.toml becomes an issue.
+    /// Reads both files. A missing config.toml means defaults; missing OmniWM settings become an issue.
     /// - Parameters:
     ///   - includeMissingApps: list apps that aren't installed (renders of fixture settings need them).
     ///   - resolvedApps: receives each app rule's bundle id and the name it resolved to.
@@ -71,7 +72,7 @@ struct ConfigStore {
               resolvedApps: ((String, String) -> Void)? = nil) -> LoadedState
     {
         let configURL = configFile ?? paths.configFile
-        let settingsURL = settingsFile ?? paths.omniWMSettingsFile
+        let settingsURL = settingsFile ?? paths.omniWMSettingsFile()
         let configText = try? String(contentsOf: configURL, encoding: .utf8)
         let settingsText: Result<String, SettingsProblem> =
             if !FileManager.default.fileExists(atPath: settingsURL.path) {
@@ -87,9 +88,9 @@ struct ConfigStore {
         }
     }
 
-    /// Modification dates of both files, for the 1-second change poll (nil = missing).
+    /// Modification dates of config.toml and both OmniWM settings files, for the 1-second change poll (nil = missing).
     func fileStamps() -> [Date?] {
-        [paths.configFile, paths.omniWMSettingsFile].map {
+        ([paths.configFile] + paths.omniWMSettingsFiles).map {
             (try? FileManager.default
                 .attributesOfItem(atPath: $0.resolvingSymlinksInPath().path))?[.modificationDate] as? Date
         }

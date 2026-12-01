@@ -87,9 +87,16 @@ public enum ShortcutTransfer {
         return document
     }
 
-    /// Updates only `[general].hyperKeyModifiers` and `[[hotkeys]]` bindings.
+    /// Updates only the Hyper key modifiers and the hotkey bindings.
     /// All other OmniWM settings remain byte-for-byte unchanged apart from line endings.
-    public static func apply(_ document: ShortcutTransferDocument, to settingsText: String) throws -> String {
+    public static func apply(
+        _ document: ShortcutTransferDocument,
+        to settingsText: String,
+        format: OmniWMSettingsFormat = .toml
+    ) throws -> String {
+        if format == .luau {
+            return try applyLuau(document, to: settingsText)
+        }
         do {
             _ = try OmniWMSettings.parse(settingsText, appName: { $0 })
         } catch {
@@ -107,6 +114,68 @@ public enum ShortcutTransfer {
         }
         setHyperKeyModifiers(document.hyperKeyModifiers, in: &lines)
         return lines.joined(separator: "\n")
+    }
+
+    /// settings.luau: replaces the string literals in place, so code and comments around them survive.
+    private static func applyLuau(_ document: ShortcutTransferDocument, to text: String) throws -> String {
+        let root: LuauTable
+        do {
+            root = try LuauSettingsReader.root(of: text)
+        } catch {
+            throw ShortcutTransferError.invalidSettings("OmniKeys can't read OmniWM's settings.luau (\(error)).")
+        }
+        var bindings: [String: LuauValue] = [:]
+        for hotkey in root.tables("hotkeys") {
+            if let id = hotkey.optionalString("id"), bindings[id] == nil {
+                bindings[id] = hotkey.value("binding") ?? .unknown
+            }
+        }
+        var edits: [(range: Range<String.Index>, text: String)] = []
+        for hotkey in document.hotkeys {
+            guard let binding = bindings[hotkey.id] else { throw ShortcutTransferError.actionNotFound(hotkey.id) }
+            guard case let .string(_, range) = binding else {
+                throw ShortcutTransferError.invalidSettings(
+                    "The binding for “\(hotkey.id)” in settings.luau is set by code, so OmniKeys can't change it."
+                )
+            }
+            edits.append((range, luauString(hotkey.binding)))
+        }
+        try edits.append(hyperModifiersEdit(document.hyperKeyModifiers, root: root))
+        var result = text
+        for edit in edits.sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {
+            result.replaceSubrange(edit.range, with: edit.text)
+        }
+        return result
+    }
+
+    /// Sets `general.hyperKeyModifiers`, adding the key or the `general` table when missing.
+    private static func hyperModifiersEdit(
+        _ modifiers: String,
+        root: LuauTable
+    ) throws -> (range: Range<String.Index>, text: String) {
+        let general = root.optionalTable("general")
+        switch general?.value("hyperKeyModifiers") {
+        case let .string(_, range):
+            return (range, luauString(modifiers))
+        case nil:
+            let line = "hyperKeyModifiers = \(luauString(modifiers)),"
+            if let general {
+                return (general.bodyStart ..< general.bodyStart, "\n\(general.indent)    \(line)")
+            }
+            let indent = root.indent
+            return (
+                root.bodyStart ..< root.bodyStart,
+                "\n\(indent)    general = {\n\(indent)        \(line)\n\(indent)    },"
+            )
+        default:
+            throw ShortcutTransferError.invalidSettings(
+                "general.hyperKeyModifiers in settings.luau is set by code, so OmniKeys can't change it."
+            )
+        }
+    }
+
+    private static func luauString(_ value: String) -> String {
+        tomlString(value) // TOML basic strings and Luau double-quoted strings escape \ and " the same way
     }
 
     /// The line holding `binding = "…"` for each `[[hotkeys]]` block, by action id (first block wins).
